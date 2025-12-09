@@ -571,3 +571,49 @@ async function transcribeVideoWithWhisper(filePath) {
 ## 许可证
 
 MIT License
+
+## GitHub大文件限制解决方案
+
+在项目开发过程中，我们遇到了GitHub 100MB文件大小限制的问题。以下是解决过程的记录：
+
+### 问题描述
+GitHub 直接拒绝推送，因为仓库里出现了 >100 MB 的单个文件（`minio.exe` 107.88 MB）。
+Git 本身不限大小，但 GitHub 硬性限制 100 MB。
+
+### 解决方案选择
+我们选择了 **方案 B：从历史中彻底删除该文件**，因为 `minio.exe` 只是本地工具，不需要随仓库分发。
+
+### 解决步骤
+
+1. **查看文件在历史中的位置**
+   ```bash
+   git log --all --full-history -- **/minio.exe
+   ```
+
+2. **从所有历史提交中剔除该文件**
+   ```bash
+   # 安装 git-filter-repo（一次性）
+   pip install git-filter-repo
+   
+   # 在仓库根目录执行
+   git filter-repo --path minio.exe --invert-paths --force
+   ```
+
+3. **将该文件添加到 .gitignore 中，防止再次提交**
+   ```bash
+   echo "minio.exe" >> .gitignore
+   git add .gitignore
+   git commit -m "Add minio.exe to .gitignore"
+   ```
+
+4. **强制推送更新到 GitHub**
+   ```bash
+   git push --force-with-lease origin master
+   ```
+
+### 注意事项
+- `git filter-repo` 会重写所有 commit hash，协作伙伴需要重新克隆仓库
+- 如果确实需要保留大文件，可以考虑使用 Git LFS（Large File Storage）
+
+### 最终结果
+成功解决了 GitHub 100MB 文件大小限制问题，项目可以正常推送到 GitHub 仓库。
